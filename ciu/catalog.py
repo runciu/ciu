@@ -98,6 +98,36 @@ CATALOG: list[Model] = [
         n_ctx_train=262144,
         tags=["large", "hybrid"],
     ),
+    Model(
+        id="qwen4-35b-a3b-nf4dq",
+        name="Qwen4 35B A3B",
+        repo="kayceesamuel/Qwen4-35B-A3B-NF4DQ",
+        filename="Qwen4-35B-A3B-NF4DQ.gguf",
+        size_bytes=30_608_779_328,
+        # Mixture of experts: 256 experts, 8 routed plus 1 shared per token.
+        # That does not change the cache arithmetic, which only depends on the
+        # attention shape, but it does mean most of the weights are idle for
+        # any given token, so this model tolerates expert offload far better
+        # than a dense one of the same size.
+        #
+        # All 41 layers are counted as attention layers. The architecture has
+        # an indexer that may make some of them cheaper, which was not
+        # confirmed, so the estimate errs towards too much cache rather than
+        # too little.
+        #
+        # Vocabulary 248,320, not the Qwen3.x default, and it drives the
+        # logits buffer the same way Ornith's does.
+        shape=ModelShape(n_layer=41, n_head_kv=2, head_dim=256, n_embd=2048,
+                         n_attn_layer=41, n_vocab=248320),
+        notes="Mixture of experts. Needs a 32GB card, or system memory for "
+              "the experts.",
+        # The multi-token-prediction head and the vision tower are published
+        # as separate files, which CIU cannot pass to llama-server yet, so
+        # this entry runs the model text-only without speculative decoding.
+        has_mtp=False,
+        n_ctx_train=1048576,
+        tags=["large", "moe"],
+    ),
 ]
 
 
