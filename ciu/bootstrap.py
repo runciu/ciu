@@ -43,10 +43,7 @@ ASSETS: dict[tuple[str, str], dict[str, str]] = {
         "cpu": "llama-server-windows-x64-cpu.zip",
     },
     ("Linux", "x64"): {
-        # The fork's linux-cuda job does not currently produce a binary, so an
-        # NVIDIA box on Linux gets the CPU build. That is a real degradation
-        # and _plan reports it rather than hiding it.
-        "cuda": "llama-server-linux-x64-cpu.tar.gz",
+        "cuda": "llama-server-linux-x64-cuda.tar.gz",
         "cpu": "llama-server-linux-x64-cpu.tar.gz",
     },
 }
@@ -111,11 +108,10 @@ def plan(backend: str | None = None) -> Plan:
 
     asset = table.get(backend) or table.get("cpu")
     warning = ""
-    if backend == "cuda" and system == "Linux":
-        warning = ("No CUDA build is published for Linux yet, so the CPU "
-                   "build will be used. Generation will be very slow on a "
-                   "machine with an NVIDIA card.")
-    elif backend != "cpu" and asset == table.get("cpu") and \
+    # Generic: whenever a backend has no build of its own and falls back to
+    # the CPU one, say so. Nothing here names a platform, so it stays correct
+    # as builds are added or lost.
+    if backend != "cpu" and asset == table.get("cpu") and \
             table.get(backend) is None:
         warning = (f"No {backend} build is published for {system} {arch}, so "
                    f"the CPU build will be used.")
